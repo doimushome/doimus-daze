@@ -1,0 +1,47 @@
+{
+  "schema": {
+    "type": "object",
+    "properties": {
+      "signIn": {
+        "type": "web_auth_capture",
+        "title": "Sign in with Daze",
+        "description": "Sign in to your Daze account in the browser. After you sign in, your access is saved here automatically — no need to copy tokens.",
+        "buttonLabel": "Sign in with Daze",
+        "doneLabel": "Signed in — tokens captured",
+        "url": "https://webportal.dazeservice.com",
+        "successUrlContains": "webportal.dazeservice.com",
+        "extractScript": "(function(){try{var prefix='CognitoIdentityServiceProvider.4m0rp7oqarbrc3hn67ivvonba8.';var user=localStorage.getItem(prefix+'LastAuthUser');if(!user)return null;var refresh=localStorage.getItem(prefix+user+'.refreshToken');var access=localStorage.getItem(prefix+user+'.accessToken');if(!refresh&&!access)return null;return JSON.stringify({refreshToken:refresh||'',accessToken:access||''});}catch(e){return null;}})()"
+      },
+      "refreshToken": {
+        "title": "Refresh token",
+        "type": "string",
+        "format": "password",
+        "advanced": true,
+        "description": "Long-lived token that keeps you signed in. Filled automatically when you sign in above; you can also paste it from the Daze web portal (browser local storage). Provide this or the access token; sign-in fills both."
+      },
+      "accessToken": {
+        "title": "Access token",
+        "type": "string",
+        "format": "password",
+        "advanced": true,
+        "description": "Short-lived token (about 1 hour). Filled automatically when you sign in above. On its own it works for read-only access until it expires. Provide this or the refresh token; sign-in fills both."
+      },
+      "pollInterval": {
+        "title": "Poll interval (seconds)",
+        "type": "integer",
+        "default": 30,
+        "minimum": 10,
+        "maximum": 600,
+        "description": "How often to read charger state from the Daze cloud."
+      },
+      "maxPowerKw": {
+        "title": "Max charging power (kW)",
+        "type": "number",
+        "default": 7.4,
+        "minimum": 1.4,
+        "maximum": 22,
+        "description": "Upper limit offered in the app. Set this to the limit configured in your Daze power meter (for example 5 kW); the charger still enforces its own meter limit, so requests above it have no effect."
+      }
+    }
+  }
+}
