@@ -241,9 +241,9 @@ class DazeApi {
     return evses.find((e) => e && e.serialNumber === serial) || null;
   }
 
-  async getRechargeSessions(networkUid, limit, includeTelemetries = false) {
+  async getRechargeSessions(networkUid, limit) {
     const end = new Date().toISOString();
-    const path = `/networks/${encodeURIComponent(networkUid)}/rechargeSessions?chargesEndDate=${encodeURIComponent(end)}&page=0&pageSize=${Number(limit) || 10}&includeTelemetries=${includeTelemetries ? "true" : "false"}`;
+    const path = `/networks/${encodeURIComponent(networkUid)}/rechargeSessions?chargesEndDate=${encodeURIComponent(end)}&page=0&pageSize=${Number(limit) || 10}&includeTelemetries=false`;
     const data = await this.request("GET", path, { baseUrl: API_V4_BASE_URL });
     return data && Array.isArray(data.items) ? data.items : [];
   }
@@ -254,25 +254,23 @@ class DazeApi {
     });
   }
 
-  async startCharge(serial, sessionId) {
+  async _chargeCommand(command, serial, sessionId) {
     const payload = { evseSerialNumber: serial };
     const sid = sessionId != null ? sessionId : await this._currentSessionId(serial);
     if (sid != null) payload.sessionId = sid;
-    return this.request("POST", `/sockets/${encodeURIComponent(serial)}/commands/playcharge`, { json: payload });
+    return this.request("POST", `/sockets/${encodeURIComponent(serial)}/commands/${command}`, { json: payload });
   }
 
-  async pauseCharge(serial, sessionId) {
-    const payload = { evseSerialNumber: serial };
-    const sid = sessionId != null ? sessionId : await this._currentSessionId(serial);
-    if (sid != null) payload.sessionId = sid;
-    return this.request("POST", `/sockets/${encodeURIComponent(serial)}/commands/pausecharge`, { json: payload });
+  startCharge(serial, sessionId) {
+    return this._chargeCommand("playcharge", serial, sessionId);
   }
 
-  async stopCharge(serial, sessionId) {
-    const payload = { evseSerialNumber: serial };
-    const sid = sessionId != null ? sessionId : await this._currentSessionId(serial);
-    if (sid != null) payload.sessionId = sid;
-    return this.request("POST", `/sockets/${encodeURIComponent(serial)}/commands/stopcharge`, { json: payload });
+  pauseCharge(serial, sessionId) {
+    return this._chargeCommand("pausecharge", serial, sessionId);
+  }
+
+  stopCharge(serial, sessionId) {
+    return this._chargeCommand("stopcharge", serial, sessionId);
   }
 
   async _currentSessionId(serial) {

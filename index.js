@@ -258,7 +258,7 @@ async function ensureClient() {
     throw new Error("Enter your Daze refresh token (recommended) or access token in the plugin settings.");
   }
   if (!client) {
-    client = new DazeApi(config, (level, msg) => log(level, msg));
+    client = new DazeApi(config, log);
   }
   return client;
 }
@@ -269,6 +269,17 @@ const CAPABILITIES = [
   "grid_current", "grid_max_power_kw", "board_temperature", "case_temperature",
   "software_version", "firmware_version", "warranty_expires",
 ];
+
+function registerCharger(api, id, meta, state) {
+  api.registerDevice({
+    id,
+    name: meta.name,
+    type: "car_charger",
+    capabilities: CAPABILITIES,
+    state,
+    metadata: { icon: "car_charger", ui: uiDescriptor(meta), network: meta.networkName || undefined },
+  });
+}
 
 async function registerDevices(api) {
   const c = await ensureClient();
@@ -297,18 +308,11 @@ async function registerDevices(api) {
       voltageV: toNumber(evse.lastACVoltageL1) || (existing && existing.voltageV) || 230,
     };
 
-    api.registerDevice({
-      id,
-      name: charger.name,
-      type: "car_charger",
-      capabilities: CAPABILITIES,
-      state: existing ? {} : {
-        pause: false,
-        online: true,
-        outlet_in_use: false,
-        connector_status: "unknown",
-      },
-      metadata: { icon: "car_charger", ui: uiDescriptor(meta), network: charger.networkName || undefined },
+    registerCharger(api, id, meta, existing ? {} : {
+      pause: false,
+      online: true,
+      outlet_in_use: false,
+      connector_status: "unknown",
     });
     if (!existing) log("info", `[Daze] Registered charger ${charger.name} (${charger.serialNumber})`);
 
@@ -348,14 +352,7 @@ async function pollOnce(api) {
           meta.minA = bounds.minA;
           meta.maxA = bounds.maxA;
         }
-        api.registerDevice({
-          id,
-          name: meta.name,
-          type: "car_charger",
-          capabilities: CAPABILITIES,
-          state,
-          metadata: { icon: "car_charger", ui: uiDescriptor(meta), network: meta.networkName || undefined },
-        });
+        registerCharger(api, id, meta, state);
       } else {
         api.updateDeviceState(id, state);
       }
@@ -483,9 +480,7 @@ module.exports = {
       throw new Error(`unknown action: ${action}`);
     });
 
-    disposeCommand = api.onCommand(async (deviceId, key, value) => {
-      await handleCommand(deviceId, key, value);
-    });
+    disposeCommand = api.onCommand(handleCommand);
 
     if (!config || (!config.refreshToken && !config.accessToken)) {
       log("warn", "[Daze] Enter your Daze refresh token (recommended) or access token in the plugin settings.");
